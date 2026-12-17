@@ -1,11 +1,9 @@
-import { getDescribedBy, getFieldIds, getOptionId } from '../lib/ids.js';
-import { getFieldRenderer } from '../registry/fieldRegistry.js';
+import { getFieldIds } from '../lib/stepper.js';
 import { useFormStore } from '../store/useFormStore.js';
 
 /**
- * Binds one config field to the store and produces the complete, uniform prop
- * contract every presentational field component accepts. This is the ONLY
- * place that reads/writes field values, so no field component duplicates it.
+ * Connects a declarative field config object to the Zustand store and builds
+ * shared ARIA & wrapper props so presentational controls never duplicate wiring.
  */
 export function useField(field) {
   const value = useFormStore((state) => state.values[field.name]);
@@ -14,31 +12,44 @@ export function useField(field) {
   const touchField = useFormStore((state) => state.touchField);
 
   const ids = getFieldIds(field);
-  const { getEventValue } = getFieldRenderer(field.type);
   const hasError = Boolean(error);
+  const required = Boolean(field.required);
+  const describedBy = [field.hint && ids.hintId, hasError && ids.errorId].filter(Boolean).join(' ') || undefined;
+
+  const onChange = (event) => {
+    const nextValue = field.type === 'checkbox' ? event.target.checked : event.target.value;
+    setFieldValue(field.name, nextValue);
+  };
+  const onBlur = () => touchField(field.name);
 
   return {
-    id: ids.inputId,
-    name: field.name,
     type: field.type,
-    label: field.label,
-    hint: field.hint,
-    hintId: ids.hintId,
-    error,
-    errorId: ids.errorId,
-    required: Boolean(field.required),
-    invalid: hasError,
-    describedBy: getDescribedBy(ids, { hasHint: Boolean(field.hint), hasError }),
+    value,
+    placeholder: field.placeholder,
     autoComplete: field.autoComplete,
     inputMode: field.inputMode,
-    placeholder: field.placeholder,
-    value,
+    wrapperProps: {
+      id: ids.inputId,
+      label: field.label,
+      required,
+      hint: field.hint,
+      hintId: ids.hintId,
+      error,
+      errorId: ids.errorId,
+    },
+    inputProps: {
+      id: ids.inputId,
+      name: field.name,
+      required,
+      'aria-invalid': hasError,
+      'aria-describedby': describedBy,
+      onChange,
+      onBlur,
+    },
     options: field.options?.map((option) => ({
       ...option,
-      id: getOptionId(field, option.value),
+      id: `field-${field.name}-${option.value}`,
       checked: option.value === value,
     })),
-    onChange: (event) => setFieldValue(field.name, getEventValue(event)),
-    onBlur: () => touchField(field.name),
   };
 }

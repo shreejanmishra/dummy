@@ -5,7 +5,6 @@
 import { screen } from '@testing-library/react';
 import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
-import { LABELS } from '../../src/config/labels.js';
 import { STEPS } from '../../src/config/steps.js';
 import { advanceTo, getNextButton, REVIEW_INDEX, renderApp } from '../utils/stepperDriver.jsx';
 
@@ -34,8 +33,8 @@ describe('axe accessibility audit', () => {
   it('success state has no violations', async () => {
     const { user, container } = renderApp();
     await advanceTo(user, REVIEW_INDEX);
-    await user.click(screen.getByRole('button', { name: LABELS.submit }));
-    await screen.findByRole('heading', { name: LABELS.successTitle });
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await screen.findByRole('heading', { name: 'Registration complete' });
     await expectNoViolations(container);
   });
 });

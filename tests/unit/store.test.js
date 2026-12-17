@@ -1,7 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
-import { SUBMIT_STATUS } from '../../src/config/constants.js';
-import { createFormStore } from '../../src/store/createFormStore.js';
+import { describe, expect, it } from 'vitest';
+import { createFormStore } from '../../src/store/useFormStore.js';
 
 const steps = [
   {
@@ -17,13 +16,9 @@ const steps = [
   { id: 'r', title: 'Review', type: 'review' },
 ];
 
-const makeStore = (onSubmit = vi.fn().mockResolvedValue({ id: 'ref-1' })) => createFormStore({ steps, onSubmit });
+const makeStore = () => createFormStore(steps);
 
 describe('createFormStore', () => {
-  it('rejects an invalid config up front', () => {
-    expect(() => createFormStore({ steps: [], onSubmit: vi.fn() })).toThrow(/Invalid step configuration/);
-  });
-
   it('blocks Next when required fields are missing and records errors', () => {
     const store = makeStore();
     expect(store.getState().nextStep()).toBe(false);
@@ -51,7 +46,7 @@ describe('createFormStore', () => {
     store.getState().touchField('email');
     expect(store.getState().errors.email).toMatch(/valid email/);
     store.getState().setFieldValue('email', 'a@b.co');
-    expect(store.getState().errors.email).toBeUndefined(); // live re-validation once touched
+    expect(store.getState().errors.email).toBeUndefined();
   });
 
   it('refuses to jump to locked steps', () => {
@@ -61,35 +56,23 @@ describe('createFormStore', () => {
     store.getState().nextStep();
     store.getState().prevStep();
     expect(store.getState().goToStep(1)).toBe(true);
-    expect(store.getState().goToStep(2)).toBe(false); // step "b" not yet valid
+    expect(store.getState().goToStep(2)).toBe(false);
   });
 
-  it('submits valid data and enters the success state', async () => {
-    const onSubmit = vi.fn().mockResolvedValue({ id: 'ref-1' });
-    const store = makeStore(onSubmit);
-    store.getState().setFieldValue('name', 'Ada');
-    store.getState().setFieldValue('agree', true);
-    expect(await store.getState().submit()).toBe(true);
-    expect(onSubmit).toHaveBeenCalledWith({ name: 'Ada', email: '', agree: true });
-    expect(store.getState().submitStatus).toBe(SUBMIT_STATUS.SUCCESS);
-    expect(store.getState().submissionId).toBe('ref-1');
-  });
-
-  it('sends the user to the first invalid step if submit validation fails', async () => {
+  it('submits valid data and enters the success state', () => {
     const store = makeStore();
     store.getState().setFieldValue('name', 'Ada');
-    expect(await store.getState().submit()).toBe(false);
-    expect(store.getState().currentStepIndex).toBe(1);
-    expect(store.getState().errors).toEqual({ agree: 'Agree is required.' });
+    store.getState().setFieldValue('agree', true);
+    expect(store.getState().submit()).toBe(true);
+    expect(store.getState().isSubmitted).toBe(true);
   });
 
-  it('exposes a submit error when the request fails', async () => {
-    const store = makeStore(vi.fn().mockRejectedValue(new Error('Network down')));
+  it('sends the user to the first invalid step if submit validation fails', () => {
+    const store = makeStore();
     store.getState().setFieldValue('name', 'Ada');
-    store.getState().setFieldValue('agree', true);
-    await store.getState().submit();
-    expect(store.getState().submitStatus).toBe(SUBMIT_STATUS.ERROR);
-    expect(store.getState().submitError).toBe('Network down');
+    expect(store.getState().submit()).toBe(false);
+    expect(store.getState().currentStepIndex).toBe(1);
+    expect(store.getState().errors).toEqual({ agree: 'Agree is required.' });
   });
 
   it('resets to a clean state', () => {
@@ -97,6 +80,12 @@ describe('createFormStore', () => {
     store.getState().setFieldValue('name', 'Ada');
     store.getState().nextStep();
     store.getState().reset();
-    expect(store.getState()).toMatchObject({ currentStepIndex: 0, furthestStepIndex: 0, values: { name: '' }, errors: {} });
+    expect(store.getState()).toMatchObject({
+      currentStepIndex: 0,
+      furthestStepIndex: 0,
+      values: { name: '' },
+      errors: {},
+      isSubmitted: false,
+    });
   });
 });

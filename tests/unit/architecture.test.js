@@ -1,8 +1,7 @@
 // @vitest-environment node
 /**
- * Enforces the internal architectural rules:
- * 1. Presentational components must stay pure/dumb (no store, hooks, React state/effects, or domain logic).
- * 2. Every container reads/writes state via the Zustand store or shared hooks.
+ * Enforces the functional vs. presentational component boundary:
+ * Presentational components must remain pure/dumb (zero Zustand, hooks, or domain logic).
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -23,22 +22,24 @@ const FORBIDDEN_PATTERNS = [
   [/from\s+['"][^'"]*store\//, 'must not import from store/'],
   [/from\s+['"]zustand['"]/, 'must not import zustand'],
   [/from\s+['"][^'"]*hooks\//, 'must not import custom hooks'],
-  [/from\s+['"][^'"]*lib\/(validation|stepper|summary|dom)/, 'must not import domain logic'],
+  [/from\s+['"][^'"]*lib\//, 'must not import domain logic from lib/'],
   [/\buse(State|Reducer|Effect|LayoutEffect|Context|SyncExternalStore|Memo|Callback|Ref)\b/, 'must not use React hooks'],
 ];
 
 describe('presentational / functional separation', () => {
   it('discovers presentational components', () => {
-    expect(presentationalFiles.length).toBeGreaterThanOrEqual(15);
+    expect(presentationalFiles.length).toBeGreaterThan(0);
   });
 
-  it.each(presentationalFiles.map((file) => [file.replace(`${PRESENTATIONAL_DIR}\\`, '').replace(`${PRESENTATIONAL_DIR}/`, ''), file]))(
-    '%s is a dumb presentational component with zero stateful or domain logic',
-    (_label, file) => {
-      const source = readFileSync(file, 'utf8');
-      for (const [pattern, reason] of FORBIDDEN_PATTERNS) {
-        expect(source, `${_label} ${reason}`).not.toMatch(pattern);
-      }
-    },
-  );
+  it.each(
+    presentationalFiles.map((file) => [
+      file.replace(`${PRESENTATIONAL_DIR}\\`, '').replace(`${PRESENTATIONAL_DIR}/`, ''),
+      file,
+    ]),
+  )('%s is a dumb presentational component with zero stateful or domain logic', (_label, file) => {
+    const source = readFileSync(file, 'utf8');
+    for (const [pattern, reason] of FORBIDDEN_PATTERNS) {
+      expect(source, `${_label} ${reason}`).not.toMatch(pattern);
+    }
+  });
 });

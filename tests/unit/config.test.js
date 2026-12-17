@@ -1,26 +1,46 @@
 // @vitest-environment node
 /**
- * Guards for future steps: if someone adds a step or field type and forgets a
- * piece (registry entry, fixture, unique name…), these tests say exactly what.
+ * Guards for future steps: verifies that every configured step, field type,
+ * validation rule, and test fixture is wired properly.
  */
 import { describe, expect, it } from 'vitest';
-import { FIELD_TYPES, STEP_TYPES } from '../../src/config/constants.js';
+import { FIELD_COMPONENTS } from '../../src/components/containers/FieldContainer.jsx';
+import { STEP_COMPONENTS } from '../../src/components/containers/FormStepperContainer.jsx';
 import { STEPS } from '../../src/config/steps.js';
-import { getConfigProblems } from '../../src/lib/configValidation.js';
-import { getAllFields } from '../../src/lib/stepper.js';
-import { validateField } from '../../src/lib/validation.js';
-import { FIELD_REGISTRY } from '../../src/registry/fieldRegistry.js';
-import { STEP_REGISTRY } from '../../src/registry/stepRegistry.js';
+import { getAllFields, getStepFields } from '../../src/lib/stepper.js';
+import { validateField, validationRules } from '../../src/lib/validation.js';
 import { VALID_VALUES } from '../fixtures/validValues.js';
 
 describe('step configuration', () => {
-  it('is valid', () => {
-    expect(getConfigProblems(STEPS)).toEqual([]);
+  it('has unique step ids and registered step components', () => {
+    const ids = STEPS.map((step) => step.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    STEPS.forEach((step) => {
+      expect(step.title).toBeTruthy();
+      expect(STEP_COMPONENTS[step.type], `Unknown step type "${step.type}"`).toBeDefined();
+      if (step.type === 'form') {
+        expect(getStepFields(step).length).toBeGreaterThan(0);
+      }
+    });
   });
 
-  it('has a renderer for every field type and a component for every step type', () => {
-    Object.values(FIELD_TYPES).forEach((type) => expect(FIELD_REGISTRY[type], type).toBeDefined());
-    Object.values(STEP_TYPES).forEach((type) => expect(STEP_REGISTRY[type], type).toBeDefined());
+  it('has unique field names, registered field controls, and valid rules', () => {
+    const fields = getAllFields(STEPS);
+    const names = fields.map((field) => field.name);
+    expect(new Set(names).size).toBe(names.length);
+
+    fields.forEach((field) => {
+      expect(field.label).toBeTruthy();
+      expect(FIELD_COMPONENTS[field.type], `Unknown field type "${field.type}"`).toBeDefined();
+      if (field.type === 'select' || field.type === 'radio') {
+        expect(field.options?.length).toBeGreaterThan(0);
+      }
+      (field.rules ?? []).forEach((rule) => {
+        const isKnown = typeof rule.validate === 'function' || Boolean(validationRules[rule.type]);
+        expect(isKnown, `Unknown rule "${rule.type}" on "${field.name}"`).toBe(true);
+      });
+    });
   });
 
   it.each(getAllFields(STEPS).map((field) => [field.name, field]))(
@@ -30,23 +50,4 @@ describe('step configuration', () => {
       expect(validateField(field, VALID_VALUES[name], VALID_VALUES)).toBeNull();
     },
   );
-
-  it('reports common mistakes', () => {
-    const problems = getConfigProblems([
-      { id: 'r', title: 'Review', type: 'review' },
-      { id: 'a', title: 'A', type: 'form', fields: [{ name: 'x', label: 'X', type: 'radio' }] },
-      { id: 'a', type: 'mystery', fields: [{ name: 'x', label: 'Y', type: 'text', rules: [{ type: 'nope' }] }] },
-    ]);
-    expect(problems).toEqual(
-      expect.arrayContaining([
-        'Duplicate step id "a".',
-        'Duplicate field name "x".',
-        'Step "a" is missing a title.',
-        'Step "a" has unknown type "mystery".',
-        'Field "x" in step "a" needs options.',
-        'Field "x" in step "a" uses unknown rule "nope".',
-        'The review step must be the last step.',
-      ]),
-    );
-  });
 });

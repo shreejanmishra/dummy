@@ -1,10 +1,10 @@
-import { Button } from '../ui/Button.jsx';
+import { Button } from './Button.jsx';
 
 /**
- * One block of answers on the review screen (also reused, read-only, on the success screen).
- * Pass `onEdit` to show a "Change" button.
+ * Key-value summary card for one form step.
+ * Reused on both the Review screen (with "Change") and the Success screen (read-only).
  */
-export function SummarySection({ headingId, title, items, editLabel, editAriaLabel, onEdit }) {
+export function SummarySection({ headingId, title, items, onEdit }) {
   return (
     <section aria-labelledby={headingId} className="rounded-lg border border-divider">
       <div className="flex items-center justify-between gap-3 border-b border-divider bg-canvas px-4 py-2">
@@ -12,8 +12,8 @@ export function SummarySection({ headingId, title, items, editLabel, editAriaLab
           {title}
         </h3>
         {onEdit && (
-          <Button variant="link" onClick={onEdit} aria-label={editAriaLabel}>
-            {editLabel}
+          <Button variant="link" onClick={onEdit} aria-label={`Change ${title}`}>
+            Change
           </Button>
         )}
       </div>

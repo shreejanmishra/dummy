@@ -1,43 +1,20 @@
-import { FIELD_TYPES, STEP_TYPES } from './constants.js';
-
 /**
- * ---------------------------------------------------------------------------
- *  STEP CONFIGURATION — the only file you normally touch to add a step.
- * ---------------------------------------------------------------------------
- *
- * Each step is a plain object:
- *   id          unique string
- *   title       shown in the progress indicator and as the step heading
- *   description optional helper text under the heading
- *   type        one of STEP_TYPES (decides which component renders the step)
- *   fields      (form steps only) array of field definitions
- *
- * Each field is a plain object:
- *   name            unique key in the store's `values`
- *   label           visible label (also used in default error messages)
- *   type            one of FIELD_TYPES (decides which component renders it)
- *   required        mandatory field?
- *   requiredMessage optional custom "required" error
- *   rules           optional [{ type: 'minLength', value: 2, message? }]
- *                   or        [{ validate: (value, rule, field, values) => msg|null }]
- *   options         (select / radio) [{ value, label }]
- *   hint, placeholder, autoComplete, inputMode, defaultValue — optional
- *
- * The review step automatically summarises every form step that precedes it,
- * so adding a new form step requires no other code changes.
+ * Declarative step & field configuration.
+ * To add a new form step, insert a `{ id, title, description, type: 'form', fields: [...] }`
+ * entry before the `review` step — progress, validation, navigation, and review summary
+ * adapt automatically without changing any component or store code.
  */
-
 export const STEPS = [
   {
     id: 'personal',
     title: 'Personal details',
     description: 'Tell us a little about yourself.',
-    type: STEP_TYPES.FORM,
+    type: 'form',
     fields: [
       {
         name: 'fullName',
         label: 'Full name',
-        type: FIELD_TYPES.TEXT,
+        type: 'text',
         required: true,
         autoComplete: 'name',
         rules: [
@@ -48,7 +25,7 @@ export const STEPS = [
       {
         name: 'email',
         label: 'Email address',
-        type: FIELD_TYPES.EMAIL,
+        type: 'email',
         required: true,
         autoComplete: 'email',
         inputMode: 'email',
@@ -58,7 +35,7 @@ export const STEPS = [
       {
         name: 'phone',
         label: 'Phone number',
-        type: FIELD_TYPES.TEL,
+        type: 'tel',
         required: false,
         autoComplete: 'tel',
         inputMode: 'tel',
@@ -68,7 +45,7 @@ export const STEPS = [
       {
         name: 'dateOfBirth',
         label: 'Date of birth',
-        type: FIELD_TYPES.DATE,
+        type: 'date',
         required: true,
         autoComplete: 'bday',
         rules: [{ type: 'pastDate' }],
@@ -79,12 +56,12 @@ export const STEPS = [
     id: 'preferences',
     title: 'Preferences',
     description: 'Choose how you would like to use the service.',
-    type: STEP_TYPES.FORM,
+    type: 'form',
     fields: [
       {
         name: 'country',
         label: 'Country of residence',
-        type: FIELD_TYPES.SELECT,
+        type: 'select',
         required: true,
         autoComplete: 'country-name',
         placeholder: 'Select a country',
@@ -100,7 +77,7 @@ export const STEPS = [
       {
         name: 'plan',
         label: 'Subscription plan',
-        type: FIELD_TYPES.RADIO,
+        type: 'radio',
         required: true,
         requiredMessage: 'Please choose a subscription plan.',
         options: [
@@ -112,7 +89,7 @@ export const STEPS = [
       {
         name: 'bio',
         label: 'Short bio',
-        type: FIELD_TYPES.TEXTAREA,
+        type: 'textarea',
         required: false,
         hint: 'Optional. Up to 200 characters.',
         rules: [{ type: 'maxLength', value: 200 }],
@@ -120,7 +97,7 @@ export const STEPS = [
       {
         name: 'acceptTerms',
         label: 'I agree to the terms and conditions',
-        type: FIELD_TYPES.CHECKBOX,
+        type: 'checkbox',
         required: true,
         requiredMessage: 'You must agree to the terms and conditions to continue.',
       },
@@ -130,6 +107,6 @@ export const STEPS = [
     id: 'review',
     title: 'Review & submit',
     description: 'Check your answers before submitting.',
-    type: STEP_TYPES.REVIEW,
+    type: 'review',
   },
 ];
