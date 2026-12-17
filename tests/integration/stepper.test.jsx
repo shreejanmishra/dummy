@@ -4,10 +4,8 @@
  */
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { LABELS } from '../../src/config/labels.js';
 import { STEPS } from '../../src/config/steps.js';
-import { getStepFields } from '../../src/lib/stepper.js';
-import { formatFieldValue } from '../../src/lib/summary.js';
+import { formatFieldValue, getStepFields } from '../../src/lib/stepper.js';
 import { useFormStore } from '../../src/store/useFormStore.js';
 import { VALID_VALUES } from '../fixtures/validValues.js';
 import {
@@ -30,7 +28,7 @@ describe('stepper progress', () => {
       const { user } = renderApp();
       await advanceTo(user, index);
       expect(getStepHeading()).toHaveTextContent(title);
-      expect(getStepHeading()).toHaveTextContent(LABELS.stepCounter(number, STEPS.length));
+      expect(getStepHeading()).toHaveTextContent(`Step ${number} of ${STEPS.length}`);
       expect(screen.getByRole('progressbar')).toHaveAttribute(
         'aria-valuenow',
         String(Math.round((number / STEPS.length) * 100)),
@@ -41,7 +39,7 @@ describe('stepper progress', () => {
 
   it('locks steps that have not been reached', () => {
     renderApp();
-    const nav = screen.getByRole('navigation', { name: LABELS.formStepsNav });
+    const nav = screen.getByRole('navigation', { name: 'Form steps' });
     const buttons = within(nav).getAllByRole('button');
     expect(buttons).toHaveLength(STEPS.length);
     buttons.slice(1).forEach((button) => expect(button).toBeDisabled());
@@ -49,7 +47,7 @@ describe('stepper progress', () => {
 
   it('hides Previous on the first step', () => {
     renderApp();
-    expect(screen.queryByRole('button', { name: LABELS.previous })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
   });
 });
 
@@ -63,7 +61,7 @@ describe.each(FORM_STEPS.map((step) => [step.title, step]))('form step "%s"', (_
     await user.click(getNextButton());
 
     expect(getStepHeading()).toHaveTextContent(step.title);
-    const summary = screen.getByRole('heading', { name: LABELS.errorSummaryTitle }).parentElement;
+    const summary = screen.getByRole('heading', { name: 'There is a problem' }).parentElement;
     expect(summary).toHaveFocus();
     expect(within(summary).getAllByRole('link')).toHaveLength(requiredFields.length);
     requiredFields.forEach((field) => {
@@ -85,7 +83,7 @@ describe.each(FORM_STEPS.map((step) => [step.title, step]))('form step "%s"', (_
     getStepFields(step).forEach((field) => {
       expect(useFormStore.getState().values[field.name]).toEqual(VALID_VALUES[field.name]);
     });
-    expect(screen.queryByRole('heading', { name: LABELS.errorSummaryTitle })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'There is a problem' })).not.toBeInTheDocument();
   });
 });
 
@@ -107,7 +105,7 @@ describe('review and submit', () => {
     const { user } = renderApp();
     await advanceTo(user, REVIEW_INDEX);
     const [firstStep] = FORM_STEPS;
-    await user.click(screen.getByRole('button', { name: `${LABELS.change} ${firstStep.title}` }));
+    await user.click(screen.getByRole('button', { name: `Change ${firstStep.title}` }));
     expect(getStepHeading()).toHaveTextContent(firstStep.title);
     expect(getStepHeading()).toHaveFocus();
   });
@@ -117,11 +115,11 @@ describe('review and submit', () => {
     await advanceTo(user, REVIEW_INDEX);
     await user.click(getSubmitButton());
 
-    const heading = await screen.findByRole('heading', { name: LABELS.successTitle });
+    const heading = await screen.findByRole('heading', { name: 'Registration complete' });
     expect(heading).toHaveFocus();
-    expect(screen.getByText(LABELS.successMessage)).toBeInTheDocument();
+    expect(screen.getByText('Thank you! Your details have been submitted successfully.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: LABELS.startOver }));
+    await user.click(screen.getByRole('button', { name: 'Start a new registration' }));
     expect(getStepHeading()).toHaveTextContent(STEPS[0].title);
     expect(getStepHeading()).toHaveFocus();
     expect(useFormStore.getState().values[getStepFields(STEPS[0])[0].name]).toBe('');

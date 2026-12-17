@@ -1,4 +1,4 @@
-const BASE =
+const BASE_CLASS =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-md font-semibold focus-ring ' +
   'motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 
@@ -10,7 +10,7 @@ const VARIANTS = {
 
 export function Button({ variant = 'primary', type = 'button', className = '', children, ...rest }) {
   return (
-    <button type={type} className={`${BASE} ${VARIANTS[variant]} ${className}`} {...rest}>
+    <button type={type} className={`${BASE_CLASS} ${VARIANTS[variant]} ${className}`} {...rest}>
       {children}
     </button>
   );

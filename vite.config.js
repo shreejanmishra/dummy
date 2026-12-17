@@ -3,10 +3,13 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+// Shim zlib.createZstdDecompress on Node <22.15 so jsdom/undici loads cleanly in Vitest workers.
+const ZSTD_SHIM =
+  "data:text/javascript,import z from 'node:zlib';import {syncBuiltinESMExports} from 'node:module';z.createZstdDecompress??=()=>{};syncBuiltinESMExports();";
+
 export default defineConfig({
   plugins: [
     react(),
-    // React Compiler (automatic memoisation) via the official Babel plugin, scoped to React components & hooks.
     babel({
       include: /[\/\\]src[\/\\](?:App\.jsx|(?:components|hooks)[\/\\].*\.[jt]sx?)$/,
       presets: [reactCompilerPreset()],
@@ -14,12 +17,12 @@ export default defineConfig({
     tailwindcss(),
   ],
   build: {
-    // Matches Tailwind v4's own browser baseline (Safari/iOS 16.4+, Chrome/Android 111+, Firefox 128+).
     target: ['safari16.4', 'ios16.4', 'chrome111', 'edge111', 'firefox128'],
   },
   test: {
     environment: 'jsdom',
-    pool: 'vmThreads',
+    pool: 'forks',
+    execArgv: ['--import', ZSTD_SHIM],
     globals: true,
     setupFiles: ['./tests/setup.js'],
     include: ['tests/**/*.test.{js,jsx}'],

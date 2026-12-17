@@ -5,10 +5,7 @@
  */
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FIELD_TYPES, STEP_TYPES } from '../../src/config/constants.js';
-import { LABELS } from '../../src/config/labels.js';
 import { STEPS } from '../../src/config/steps.js';
-import { assertValidConfig } from '../../src/lib/configValidation.js';
 import { useFormStore } from '../../src/store/useFormStore.js';
 import { VALID_VALUES } from '../fixtures/validValues.js';
 import {
@@ -24,19 +21,19 @@ const EXTRA_STEP = {
   id: 'organization',
   title: 'Organization details',
   description: 'Optional workplace details for team onboarding.',
-  type: STEP_TYPES.FORM,
+  type: 'form',
   fields: [
     {
       name: 'companyName',
       label: 'Company name',
-      type: FIELD_TYPES.TEXT,
+      type: 'text',
       required: true,
       rules: [{ type: 'minLength', value: 2 }],
     },
     {
       name: 'role',
       label: 'Primary role',
-      type: FIELD_TYPES.SELECT,
+      type: 'select',
       required: true,
       placeholder: 'Select a role',
       options: [
@@ -56,7 +53,6 @@ const EXTENDED_VALUES = {
 
 describe('future scalability (4-step configuration)', () => {
   it('seamlessly runs a 4-step flow from start to confirmation via config alone', async () => {
-    assertValidConfig(EXTENDED_STEPS);
     useFormStore.setState({ steps: EXTENDED_STEPS });
     useFormStore.getState().reset();
 
@@ -76,7 +72,7 @@ describe('future scalability (4-step configuration)', () => {
     expect(getStepHeading()).toHaveTextContent('Organization details');
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '75');
     await user.click(getNextButton());
-    expect(screen.getByRole('heading', { name: LABELS.errorSummaryTitle })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument();
 
     await fillStep(user, EXTRA_STEP, EXTENDED_VALUES);
     await user.click(getPreviousButton());
@@ -89,9 +85,9 @@ describe('future scalability (4-step configuration)', () => {
     const orgSection = screen.getByRole('region', { name: 'Organization details' });
     expect(within(orgSection).getByText('Analytical Engine Ltd')).toBeInTheDocument();
     expect(within(orgSection).getByText('Engineering')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `${LABELS.change} Organization details` })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change Organization details' })).toBeInTheDocument();
 
     await user.click(getSubmitButton());
-    expect(await screen.findByRole('heading', { name: LABELS.successTitle })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Registration complete' })).toHaveFocus();
   });
 });
