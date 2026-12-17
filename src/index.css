@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens.
+ * - Default Tailwind colours are removed (`--color-*: initial`) so ONLY the audited
+ *   palette below can be used. Every pair is checked against WCAG AA in
+ *   tests/a11y/contrast.test.js, which parses this file directly.
+ * - Colours are plain sRGB hex (not OKLCH) so they render identically on every
+ *   Windows, macOS, Android and iOS display.
+ * - The font stack only uses fonts that ship with each OS — no web-font download,
+ *   no layout shift, and full glyph coverage (incl. ₹) everywhere:
+ *     iOS / macOS → San Francisco (system-ui / -apple-system)
+ *     Windows     → Segoe UI
+ *     Android     → Roboto
+ *     Linux       → Noto Sans / Liberation Sans
+ */
+@theme {
+  --color-*: initial;
+
+  --color-surface: #ffffff;
+  --color-canvas: #f3f4f6;
+  --color-ink: #111827;
+  --color-ink-muted: #4b5563;
+  --color-border: #6b7280;
+  --color-divider: #d1d5db;
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e3a8a;
+  --color-primary-soft: #eff6ff;
+  --color-on-primary: #ffffff;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-success: #166534;
+  --color-success-soft: #f0fdf4;
+  --color-focus: #1d4ed8;
+
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
+    'Liberation Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+}
+
+@layer base {
+  html {
+    /* Stop iOS / Android from inflating text on rotate, while still honouring user zoom. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-base leading-relaxed text-ink antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  /* Inputs at 16px prevent iOS Safari from auto-zooming on focus. */
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    font-size: max(1rem, 16px);
+  }
+
+  /* iOS renders empty date inputs collapsed and centred — normalise them. */
+  input[type='date'] {
+    min-height: 2.75rem;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  /* Programmatically focused headings / summaries should not show a ring. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Shared focus treatment — visible on every platform, and in Windows High Contrast mode. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
